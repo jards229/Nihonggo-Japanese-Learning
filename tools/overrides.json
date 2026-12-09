@@ -1,0 +1,31 @@
+{
+ "は": {
+  "text": "ハ"
+ },
+ "へ": {
+  "text": "ヘ"
+ },
+ "を": {
+  "text": "ヲ"
+ },
+ "箸": {
+  "text": "ハ'シ",
+  "kana": true,
+  "engine": "voicevox"
+ },
+ "橋": {
+  "text": "ハシ'",
+  "kana": true,
+  "engine": "voicevox"
+ },
+ "おじいさん": {
+  "text": "おじいいさん",
+  "engine": "openjtalk",
+  "note": "Open JTalk's HTS voice shortens long vowels after j and b. An extra vowel letter brings the word to about 1.25x おじさん, the 5-beat to 4-beat ratio."
+ },
+ "おばあさん": {
+  "text": "おばああさん",
+  "engine": "openjtalk",
+  "note": "Same duration tuning as おじいさん."
+ }
+}

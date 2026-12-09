@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Japanese Sound Lab</title>
+<meta name="claude:search" content="A Japanese pronunciation and study page. Tap hiragana, katakana, rhythm drills, workplace phrases, Lean and fraud-operations vocabulary to hear them spoken by a Japanese voice on your device. Includes a box to type any Japanese text and hear it, and a study-hours tracker with JLPT N5 to N2 target dates. Similar to a kana chart, phrasebook and habit tracker in one page.">
+<style>
+/* Layout idea: one narrow column. Sticky audio bar on top, then tracker, then lesson sections made of tap-to-play tiles and rows. Indigo = actions, vermilion = flags that need a native speaker. */
+:root{
+  --bg:#f3f4f1;--surface:#ffffff;--ink:#14171f;--muted:#4a5160;--line:#c9ced8;
+  --accent:#1c3f94;--on-accent:#ffffff;--flag:#a8231b;--tint:#e6ecf8;--flag-bg:#fbeceb;--good:#1d6b3b;
+  --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Yu Gothic UI","Noto Sans JP","Noto Sans CJK JP","Meiryo",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1116;--surface:#171b23;--ink:#f1f3f7;--muted:#b6bdcb;--line:#343c4c;--accent:#a9bfff;--on-accent:#0e1116;--flag:#ff9d94;--tint:#1f2a47;--flag-bg:#35201f;--good:#7fd69b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1116;--surface:#171b23;--ink:#f1f3f7;--muted:#b6bdcb;--line:#343c4c;--accent:#a9bfff;--on-accent:#0e1116;--flag:#ff9d94;--tint:#1f2a47;--flag-bg:#35201f;--good:#7fd69b}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:1rem;line-height:1.55}
+h1,h2,h3{text-wrap:balance;line-height:1.15;margin:0}
+[lang="ja"]{font-family:var(--font-jp)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+*{box-sizing:border-box}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px 80px}
+header{padding:28px 0 14px}
+header h1{font-size:clamp(2rem,8vw,3rem);font-weight:800;letter-spacing:-.01em}
+header h1 span{display:block;font-family:var(--font-jp);font-size:.5em;font-weight:600;color:var(--accent);letter-spacing:.04em;margin-top:6px}
+header p{margin:10px 0 0;color:var(--muted);max-width:62ch}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.nav button{font:inherit;font-size:.85rem;font-weight:600;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.nav button:hover{background:var(--tint)}
+.bar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:2px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:.9rem;padding:9px 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.bar select{font:inherit;font-size:.9rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;min-width:0;max-width:100%;flex:1 1 120px}
+.stop{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:.9rem;border-radius:8px;padding:9px 16px;min-height:44px;cursor:pointer}
+#status{flex:1 1 150px;margin:0;font-size:.85rem;color:var(--muted)}
+#status.warn{color:var(--flag);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.alert{margin:14px 0 0;background:var(--flag-bg);border-left:5px solid var(--flag);padding:12px 14px;border-radius:0 10px 10px 0;font-size:.92rem}
+.alert b{display:block;margin-bottom:4px}
+.alert ul{margin:6px 0 0;padding-left:20px}
+.card{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:1.25rem;font-weight:800}
+.sub{margin:6px 0 0;color:var(--muted);font-size:.92rem;max-width:64ch}
+.try label{display:block;font-weight:700;margin-bottom:8px}
+.row2{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.try input{flex:1 1 220px;min-width:0;font:inherit;font-family:var(--font-jp);font-size:1.15rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:46px}
+.btn{font:inherit;font-weight:700;border-radius:8px;padding:10px 20px;min-height:46px;cursor:pointer;border:1px solid transparent;background:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:none;color:var(--accent);border-color:var(--accent)}
+.btn.small{min-height:40px;padding:8px 14px;font-size:.9rem}
+.hint{margin:8px 0 0;font-size:.85rem;color:var(--muted)}
+/* tracker */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);display:grid;gap:2px}
+.sl{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sv{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.ss{font-size:.85rem;color:var(--muted)}
+.meter{height:12px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:14px}
+.meter>span{display:block;height:100%;background:var(--accent);width:0}
+#paceLine{margin:8px 0 0;font-weight:700}
+#paceLine.behind{color:var(--flag)}
+#paceLine.ahead{color:var(--good)}
+.spark{display:flex;align-items:flex-end;gap:4px;height:70px;margin-top:14px;padding-top:6px;border-top:1px dashed var(--line);position:relative}
+.spark .b{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:3px}
+.spark .b i{display:block;width:100%;background:var(--muted);border-radius:3px 3px 0 0;min-height:2px;opacity:.55}
+.spark .b.hit i{background:var(--good);opacity:1}
+.spark .b em{font-style:normal;font-size:.65rem;color:var(--muted);line-height:1}
+.sparkcap{font-size:.75rem;color:var(--muted);margin:4px 0 0}
+.logform{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:16px}
+.logform label{display:grid;gap:4px;font-size:.8rem;font-weight:700;color:var(--muted)}
+.logform input{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+.logform input[type="number"]{width:96px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}
+.quick button{font:inherit;font-size:.85rem;font-weight:700;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.entries{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.entries li{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-variant-numeric:tabular-nums}
+.entries button{font:inherit;font-size:.8rem;font-weight:700;color:var(--flag);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:36px;cursor:pointer}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#copyBox{width:100%;margin-top:10px;min-height:110px;font:inherit;font-size:.85rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+.gate{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);display:grid;gap:4px;align-content:start}
+.gate.next{border:2px solid var(--accent);background:var(--tint)}
+.gate h3{font-size:1.4rem;font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.gate h3 small{font-size:.75rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.05em}
+.gate .d{font-weight:700}
+.gate .m{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.gate .meter{margin-top:6px;height:8px}
+/* lesson sections */
+.sec{margin-top:44px;scroll-margin-top:150px}
+.sec>h2{font-size:1.6rem;font-weight:800;display:flex;gap:12px;align-items:center}
+.num{flex:none;width:2.1rem;height:2.1rem;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:1rem}
+.sec>p{margin:10px 0 0;max-width:66ch}
+.sec .tip{color:var(--muted)}
+.basis{margin:8px 0 0;font-size:.82rem;color:var(--muted);max-width:70ch}
+.basis b{color:var(--ink)}
+.set{margin-top:22px}
+.set>h3{font-size:1.05rem;font-weight:800;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.set>p{margin:6px 0 0;max-width:66ch}
+.all{font:inherit;font-size:.8rem;font-weight:700;color:var(--accent);background:none;border:1px solid var(--accent);border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer}
+.tiles{display:grid;gap:6px;margin-top:12px}
+.tiles.c5{grid-template-columns:repeat(5,1fr)}
+.tiles.c3{grid-template-columns:repeat(3,1fr)}
+.tile{display:grid;place-items:center;gap:0;min-height:68px;padding:6px 2px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.tile:hover{background:var(--tint)}
+.tile .k{font-family:var(--font-jp);font-size:1.7rem;font-weight:600;line-height:1.15}
+.tile .r{font-size:.78rem;font-weight:700;color:var(--accent)}
+.gap{display:block}
+.items{display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.item{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:start;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px}
+.play{width:48px;height:48px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;cursor:pointer;padding:0}
+.play svg{width:20px;height:20px;fill:currentColor}
+.jp{font-family:var(--font-jp);font-size:1.45rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.ro{font-size:.9rem;font-weight:700;color:var(--accent)}
+.en{font-size:.95rem}
+.note{font-size:.85rem;color:var(--muted);margin-top:2px}
+.flagb{display:inline-flex;gap:6px;align-items:center;margin-top:6px;font-size:.75rem;font-weight:800;color:var(--flag);border:1px solid var(--flag);background:var(--flag-bg);border-radius:6px;padding:3px 8px}
+.flagb svg{width:13px;height:13px;fill:currentColor;flex:none}
+.flagwhy{display:block;font-size:.8rem;color:var(--muted);margin-top:3px}
+.beats{display:flex;gap:4px;align-items:flex-start;height:56px;margin-top:6px}
+.beat{min-width:34px;height:34px;padding:0 4px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:var(--tint);font-family:var(--font-jp);font-weight:600}
+.beat.H{border-top:4px solid var(--accent)}
+.beat.L{margin-top:20px;border-bottom:4px solid var(--accent)}
+.beatn{font-size:.78rem;color:var(--muted);margin-top:-2px}
+.pairs{display:grid;gap:14px;margin-top:12px}
+.pair{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);display:grid;gap:8px}
+.pair .items{margin-top:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.pair>p{margin:0;font-size:.88rem;color:var(--muted)}
+.playing{box-shadow:0 0 0 3px var(--accent)}
+body.novoice .play,body.novoice .tile,body.novoice .all{opacity:.5}
+.foot{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;max-width:70ch}
+.foot h2{font-size:1.1rem;color:var(--ink);margin-bottom:6px}
+.foot ul{padding-left:20px;margin:6px 0 12px}
+@media (min-width:560px){.tiles{gap:8px}.tile{min-height:74px}.tile .k{font-size:1.9rem}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Japanese Sound Lab <span lang="ja">日本語のおと</span></h1>
+  <p>Tap any kana, word or phrase to hear it in a Japanese voice. Start with the kana, then rhythm, then the sounds Filipino speakers should watch, then the work vocabulary.</p>
+  <nav class="nav" aria-label="Jump to a section" id="nav"></nav>
+</header>
+
+<div class="bar">
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" id="spNormal" aria-pressed="true">Normal</button>
+    <button type="button" id="spSlow" aria-pressed="false">Slow</button>
+  </div>
+  <select id="voiceSel" aria-label="Japanese voice" disabled><option>Looking for voices</option></select>
+  <button type="button" class="stop" id="stopBtn">Stop</button>
+  <p id="status" role="status" aria-live="polite">Looking for a Japanese voice on this device.</p>
+</div>
+<div id="voiceHelp" class="alert" role="alert" hidden></div>
+
+<section class="card try" aria-labelledby="tryH">
+  <h2 id="tryH">Hear any word</h2>
+  <p class="sub">Type or paste Japanese. Hiragana, katakana and kanji all work. The voice picks the reading for kanji, so use kana when you need a specific reading.</p>
+  <div class="row2" style="margin-top:12px">
+    <label for="tryJp" class="sub" style="position:absolute;left:-9999px">Japanese text to play</label>
+    <input id="tryJp" type="text" lang="ja" value="お疲れ様です" autocomplete="off" spellcheck="false" placeholder="例: おはようございます">
+    <button type="button" class="btn" id="tryBtn">Play</button>
+  </div>
+  <p class="hint" id="tryHint">Press Enter or Play.</p>
+</section>
+
+<section class="card" id="sec-tracker" aria-labelledby="trH">
+  <h2 id="trH">Study tracker</h2>
+  <p class="sub">Plan: 1.5 hours a day. Log what you actually studied and compare it with the plan and the four JLPT gates. Data stays in this browser only.</p>
+  <div id="storeWarn" class="alert" role="status" hidden><b>Saving is blocked in this browser.</b>Your log works until you close or reload this page. Use Copy log below to keep a copy.</div>
+  <div class="stats">
+    <div class="stat"><span class="sl">Today</span><span class="sv" id="stToday">0 min</span><span class="ss" id="stTodaySub">plan 90 min</span></div>
+    <div class="stat"><span class="sl">Last 7 days</span><span class="sv" id="st7">0.0 h</span><span class="ss" id="st7Sub">plan 10.5 h</span></div>
+    <div class="stat"><span class="sl">Total logged</span><span class="sv" id="stTot">0.0 h</span><span class="ss" id="stTotSub">plan to date 0.0 h</span></div>
+  </div>
+  <div class="meter" role="progressbar" aria-label="Hours logged against plan to date" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter"><span id="meterFill"></span></div>
+  <p id="paceLine"></p>
+  <div class="spark" id="spark" role="img" aria-label="Minutes studied per day over the last 14 days"></div>
+  <p class="sparkcap">Last 14 days. Green bars reached 90 minutes. Bars are capped at 90.</p>
+
+  <form class="logform" id="logForm" novalidate>
+    <label for="logDate">Date<input id="logDate" type="date"></label>
+    <label for="logMin">Minutes<input id="logMin" type="number" min="1" max="600" step="1" value="45" inputmode="numeric"></label>
+    <button type="submit" class="btn">Log time</button>
+    <div class="quick" id="quick" role="group" aria-label="Quick minutes"></div>
+  </form>
+  <p class="hint" id="logMsg" role="status" aria-live="polite"></p>
+  <ul class="entries" id="entries" aria-label="Recent entries"></ul>
+
+  <div class="row2" style="margin-top:16px">
+    <label for="planStart" class="sub" style="margin:0"><b>Plan start date</b></label>
+    <input id="planStart" type="date" style="font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px">
+  </div>
+  <p class="hint">Plan hours count from this date at 1.5 h a day. It defaults to the day you first opened this page. Change it to match when you really started.</p>
+
+  <h3 style="margin-top:22px;font-size:1.05rem">JLPT gates</h3>
+  <div class="gates" id="gates"></div>
+  <p class="hint">JLPT is normally held on the first Sunday of July and December (2026: 5 July and 6 December). The 2027 to 2029 dates were not published in any source I could open, so each date above is an estimate. Confirm the official date and your test site with Japan Foundation, Manila before you register.</p>
+
+  <div class="tools">
+    <button type="button" class="btn ghost small" id="copyBtn">Copy log</button>
+    <button type="button" class="btn ghost small" id="clearBtn">Clear all tracker data</button>
+  </div>
+  <textarea id="copyBox" readonly hidden aria-label="Log text to copy"></textarea>
+</section>
+
+<main id="lesson"></main>
+
+<footer class="foot" id="foot"></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var synth = (typeof window !== "undefined" && window.speechSynthesis) || null;
+var $ = function(id){return document.getElementById(id);};
+var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+var FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2zm1 14h-2v-5h2v5zm0 3h-2v-2h2v2z"/></svg>';
+
+/* ---------- DATA ---------- */
+function W(jp,ro,en,o){o=o||{};return {jp:jp,ro:ro,en:en,say:o.say||jp,chk:o.chk||"",note:o.note||"",beats:o.beats||null};}
+function kata(s){return s.replace(/[ぁ-ゖ]/g,function(c){return String.fromCharCode(c.charCodeAt(0)+0x60);});}
+function kanaItems(chars,romaji,toKata){
+  var c=chars.split(/\s+/),r=romaji.split(/\s+/);
+  if(c.length!==r.length){try{console.error("kana length mismatch",c.length,r.length);}catch(e){}}
+  return c.map(function(ch,i){
+    if(ch==="_") return null;
+    var j=toKata?kata(ch):ch;
+    return {jp:j,ro:r[i]||"",en:"",say:j,chk:"",note:"",beats:null};
+  });
+}
+var HIRA_BASE="あ い う え お か き く け こ さ し す せ そ た ち つ て と な に ぬ ね の は ひ ふ へ ほ ま み む め も や _ ゆ _ よ ら り る れ ろ わ _ _ _ を ん _ _ _ _";
+var RO_BASE="a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya _ yu _ yo ra ri ru re ro wa _ _ _ o n _ _ _ _";
+var HIRA_VOICED="が ぎ ぐ げ ご ざ じ ず ぜ ぞ だ ぢ づ で ど ば び ぶ べ ぼ ぱ ぴ ぷ ぺ ぽ";
+var RO_VOICED="ga gi gu ge go za ji zu ze zo da ji zu de do ba bi bu be bo pa pi pu pe po";
+var HIRA_YOON="きゃ きゅ きょ しゃ しゅ しょ ちゃ ちゅ ちょ にゃ にゅ にょ ひゃ ひゅ ひょ みゃ みゅ みょ りゃ りゅ りょ ぎゃ ぎゅ ぎょ じゃ じゅ じょ びゃ びゅ びょ ぴゃ ぴゅ ぴょ";
+var RO_YOON="kya kyu kyo sha shu sho cha chu cho nya nyu nyo hya hyu hyo mya myu myo rya ryu ryo gya gyu gyo ja ju jo bya byu byo pya pyu pyo";
+
+var FLAG_TXT = "Check with a native speaker";
+
+var SECTIONS = [
+{id:"hira",nav:"Hiragana",title:"Hiragana",
+ intro:"Hiragana is the base script. Every character is one beat. Tap a character to hear it. Romaji uses a macron for a long vowel (ō = long o).",
+ tip:"は, へ and を are read as ha, he and o in words, but as wa, e and o when they are particles. A voice may read a lone は as wa. If you hear that, trust the romaji.",
+ basis:"Character set and readings: standard kana chart. IPA for し, ち, つ, ふ cross-checked against a UNC Chapel Hill phonetics handout.",
+ sets:[
+  {label:"The 46 basic characters",kind:"tiles5",items:kanaItems(HIRA_BASE,RO_BASE,false)},
+  {label:"Voiced marks and p-sounds (dakuten and handakuten)",desc:"Two dots (゛) voice the sound. A small circle (゜) makes p. ぢ sounds the same as じ and づ the same as ず. They are rare.",kind:"tiles5",items:kanaItems(HIRA_VOICED,RO_VOICED,false)},
+  {label:"Combined sounds (small ゃ ゅ ょ)",desc:"A small ゃ, ゅ or ょ blends into the character before it and the pair is one beat.",kind:"tiles3",items:kanaItems(HIRA_YOON,RO_YOON,false)}
+ ]},
+{id:"kata",nav:"Katakana",title:"Katakana",
+ intro:"Katakana has the same sounds as hiragana. It is used for foreign words, product names and emphasis. A dash ー lengthens the vowel before it and counts as one beat.",
+ tip:"Learn hiragana first. Katakana comes faster once you know the sounds.",
+ basis:"Katakana is generated from the hiragana table using the standard one-to-one Unicode correspondence, so readings match.",
+ sets:[
+  {label:"The 46 basic characters",kind:"tiles5",items:kanaItems(HIRA_BASE,RO_BASE,true)},
+  {label:"Voiced marks and p-sounds",kind:"tiles5",items:kanaItems(HIRA_VOICED,RO_VOICED,true)},
+  {label:"Combined sounds",kind:"tiles3",items:kanaItems(HIRA_YOON,RO_YOON,true)},
+  {label:"Katakana words you will meet early",kind:"rows",items:[
+    W("コーヒー","kōhī","coffee",{beats:["コ","ー","ヒ","ー"]}),
+    W("ビール","bīru","beer",{beats:["ビ","ー","ル"]}),
+    W("ホテル","hoteru","hotel",{beats:["ホ","テ","ル"]}),
+    W("テレビ","terebi","television",{beats:["テ","レ","ビ"]}),
+    W("スーパー","sūpā","supermarket",{beats:["ス","ー","パ","ー"]}),
+    W("パソコン","pasokon","personal computer",{beats:["パ","ソ","コ","ン"]})
+  ]}
+ ]},
+{id:"rhythm",nav:"Rhythm",title:"Rhythm and mora",
+ intro:"Japanese is counted in beats called mora. Give each beat the same length. A long vowel is two beats. Small っ is one silent beat. ん is one full beat. Getting length wrong can change the word.",
+ tip:"Scholars debate how strictly speech keeps equal timing, so treat equal beats as a learning target, not a stopwatch rule.",
+ basis:"Mora counts: Tokyo and tokonoma both have four mora; long vowel, geminate and moraic nasal each count as a mora (phonetics literature, incl. Warner 2001 in JASA). Length contrast example kata vs katta confirmed in the same literature.",
+ sets:[
+  {label:"Count the beats",desc:"Say one beat per box. Keep every box the same length.",kind:"rows",items:[
+    W("さくら","sakura","cherry blossom",{beats:["さ","く","ら"]}),
+    W("にほん","nihon","Japan",{beats:["に","ほ","ん"]}),
+    W("がっこう","gakkō","school",{beats:["が","っ","こ","う"]}),
+    W("とうきょう","tōkyō","Tokyo",{beats:["と","う","きょ","う"]}),
+    W("ありがとう","arigatō","thank you",{beats:["あ","り","が","と","う"]})
+  ]},
+  {label:"A long vowel changes the word",kind:"pairs",pairs:[
+    [W("おばさん","obasan","aunt; a middle-aged woman",{beats:["お","ば","さ","ん"]}),
+     W("おばあさん","obāsan","grandmother; an elderly woman",{beats:["お","ば","あ","さ","ん"]}),
+     "The extra あ is a whole beat. Hold it as long as ば. Use おばさん for your own aunt. To a stranger it can sound rude."],
+    [W("おじさん","ojisan","uncle; a middle-aged man",{beats:["お","じ","さ","ん"]}),
+     W("おじいさん","ojīsan","grandfather; an elderly man",{beats:["お","じ","い","さ","ん"]}),
+     "Same pattern. The extra い makes the word five beats."],
+    [W("ビル","biru","building",{beats:["ビ","ル"]}),
+     W("ビール","bīru","beer",{beats:["ビ","ー","ル"]}),
+     "In katakana the dash ー is the extra beat."]
+  ]},
+  {label:"Small っ is a one-beat pause",desc:"Close your mouth for the full beat before the next sound. Do not skip it.",kind:"pairs",pairs:[
+    [W("きて","kite","come (and…)",{say:"きて",beats:["き","て"]}),
+     W("きって","kitte","postage stamp",{say:"きって",beats:["き","っ","て"]}),
+     "Two beats against three. The っ is silence, not a stronger て."],
+    [W("おと","oto","sound",{beats:["お","と"]}),
+     W("おっと","otto","husband",{beats:["お","っ","と"]}),
+     "Same pair of sounds, one extra silent beat."],
+    [W("さか","saka","slope",{beats:["さ","か"]}),
+     W("さっか","sakka","writer",{beats:["さ","っ","か"]}),
+     "Hold the pause, then release か."]
+  ]},
+  {label:"ん is a full beat",desc:"ん gets its own beat. Do not squeeze it into the vowel before it.",kind:"rows",items:[
+    W("ほん","hon","book",{beats:["ほ","ん"]}),
+    W("でんわ","denwa","telephone",{beats:["で","ん","わ"]}),
+    W("さんぽ","sanpo","a walk",{beats:["さ","ん","ぽ"]}),
+    W("ぎんこう","ginkō","bank",{beats:["ぎ","ん","こ","う"]}),
+    W("えんぴつ","enpitsu","pencil",{beats:["え","ん","ぴ","つ"]})
+  ]},
+  {label:"Pitch accent basics: はし",desc:"Japanese uses pitch, not loudness. In standard Tokyo speech the second beat always sits at a different pitch from the first. 箸 starts high and drops. 橋 starts low and rises. 端 (edge) is also はし, but the sources I found do not agree on its accent, so look it up in an accent dictionary.",kind:"pairs",pairs:[
+    [W("箸","hashi","chopsticks",{say:"箸",beats:[["は","H"],["し","L"]],chk:"A voice may not show the pitch difference, and speakers vary. Compare with OJAD or the NHK accent dictionary."}),
+     W("橋","hashi","bridge",{say:"橋",beats:[["は","L"],["し","H"]],chk:"A voice may not show the pitch difference, and speakers vary. Compare with OJAD or the NHK accent dictionary."}),
+     "Raised box = high pitch, lowered box = low pitch. With a particle, 橋 stays high into に, while 箸 has already dropped."],
+    [W("箸を使います","hashi o tsukaimasu","I use chopsticks",{say:"箸を使います"}),
+     W("橋を渡ります","hashi o watarimasu","I cross the bridge",{say:"橋を渡ります"}),
+     "Sentences give the voice context, so it is more likely to pick the right word."]
+  ]}
+ ]},
+{id:"ears",nav:"Filipino ears",title:"Sounds to watch as a Filipino speaker",
+ intro:"I found no published study that measures these sounds for Tagalog speakers learning Japanese. Each card pairs a checked fact about Japanese with a checked fact about Tagalog. Where I go beyond the facts, the card says so and carries the native-speaker flag.",
+ tip:"Best use: tap, say it back, and record yourself on your phone. A teacher or native speaker can tell you which of these actually need work for you.",
+ basis:"Tagalog facts: five vowel phonemes; /r/ is a tap or trill and /l/ is separate; /f/ and /v/ appear in loanwords and some speakers say p and b instead (Tagalog phonology references). A University of the Philippines linguistics abstract (2006) says Filipino learners struggle with Japanese consonants that exist in neither Tagalog nor English, without naming which.",
+ sets:[
+  {label:"ら row: one quick tap",desc:"Japanese ら・り・る・れ・ろ is usually a single quick tap of the tongue tip. Some listeners hear it as close to d or l. Tagalog r is a tap or trill and Tagalog also has l, so you already own a tap. Aim for that tap, not an English-style r and not a held l.",kind:"rows",
+   flag:"That this is easier for you than for English speakers is my inference. I found no study on it.",
+   items:[W("らいげつ","raigetsu","next month"),W("りょこう","ryokō","travel; a trip"),W("りんご","ringo","apple"),W("るす","rusu","being out; not at home"),W("れんらく","renraku","contact; keeping someone informed"),W("ろく","roku","six (六)")]},
+  {label:"つ: one sound, t and s together",desc:"つ is [tsɯ]: t and s released as one sound, then a short う. One beat. Practice tip: start from the ts at the end of the English word “cats”, then add う.",kind:"pairs",
+   pairs:[[W("すき","suki","like; fond of (好き)"),W("つき","tsuki","moon (月)"),"す has only s. つ starts with the t-s blend."]],
+   extra:[W("つくえ","tsukue","desk"),W("くつ","kutsu","shoes"),W("あつい","atsui","hot (weather)")]},
+  {label:"ふ: lips, not teeth",desc:"ふ is [ɸɯ]: air passes between both lips. English f touches the top teeth to the bottom lip. Tagalog loanwords with f are said as p by some speakers. If you do that, aim for a soft, airy blow with the lips close, not a pop.",kind:"rows",
+   flag:"The ‘soft blow’ coaching is mine. The sound description is from phonetics sources. A native speaker can judge your ふ.",
+   items:[W("ふじさん","Fuji-san","Mount Fuji"),W("ふろ","furo","bath"),W("ふく","fuku","clothes"),W("ふたり","futari","two people")]},
+  {label:"し and ち: soft sounds at the front",desc:"し is [ɕi]: a soft hiss with the tongue blade raised toward the roof of the mouth. ち is [tɕi]: the same position, starting with a stop. Neither is the English “see” or “chee” exactly.",kind:"rows",
+   flag:"I could not confirm in a source whether these are hard for Tagalog speakers. The sound descriptions are verified; the difficulty is not.",
+   items:[W("すし","sushi","sushi"),W("しごと","shigoto","work; a job"),W("ちいさい","chiisai","small",{beats:["ち","い","さ","い"]}),W("まち","machi","town"),W("しち","shichi","seven (七)")]},
+  {label:"Devoiced vowels: i and u can fade",desc:"When い or う sits between two voiceless sounds, or after one at the end of a phrase, the vowel is often whispered or lost. です sounds close to “des” and ます close to “mas”. Standard Tokyo speech does this often, but it is not guaranteed, and a voiced vowel after a voiced consonant stays voiced.",kind:"rows",
+   items:[W("です","desu","is; am; are (polite)"),W("ます","masu","polite verb ending"),W("すき","suki","like (好き)"),W("きく","kiku","listen; hear (聞く)"),W("くつ","kutsu","shoes"),W("つき","tsuki","moon (月)")]},
+  {label:"Pure, steady vowels",desc:"Japanese has five vowels, あいうえお, the same count as Tagalog. Keep each one steady with no glide at the end. う is described as unrounded [ɯ], while English “oo” is rounded. Keep the lips relaxed and flat for う.",kind:"rows",
+   flag:"Comparing う with your Tagalog u is my inference. Ask a native speaker to listen to your う.",
+   items:[W("あおい","aoi","blue (青い)"),W("いえ","ie","house (家)"),W("うえ","ue","above; top (上)"),W("えき","eki","station (駅)"),W("おおきい","ōkii","big (大きい)",{beats:["お","お","き","い"]})]}
+ ]},
+{id:"work",nav:"Work phrases",title:"Workplace phrases",
+ intro:"Five phrases you will use on day one. Learn the polite form first.",
+ tip:"Audio reads the kana version of each phrase, so the voice does not guess a kanji reading.",
+ basis:"Usage confirmed against Japanese business-etiquette sources (smartlog.jp, All About, Mynavi, Moneyforward). Politeness order: 承知しました < 承知いたしました < かしこまりました. ご苦労様です is for those below you; use お疲れ様です with seniors.",
+ sets:[
+  {label:"The five",kind:"rows",items:[
+    W("はじめまして","hajimemashite","Nice to meet you (first meeting only)",{note:"Usually followed by your name and the next phrase."}),
+    W("よろしくお願いします","yoroshiku onegai shimasu","Please treat me well; I ask for your cooperation",{say:"よろしくおねがいします",note:"More polite: よろしくお願いいたします."}),
+    W("お疲れ様です","otsukare-sama desu","Thank you for your work (greeting between colleagues)",{say:"おつかれさまです",note:"Safe with seniors. Avoid ご苦労様です to someone above you."}),
+    W("失礼します","shitsurei shimasu","Excuse me (entering, leaving, ending a call)",{say:"しつれいします",note:"More polite: 失礼いたします."}),
+    W("承知しました","shōchi shimashita","Understood; I will do that",{say:"しょうちしました",note:"To a senior, 承知いたしました is safer."})
+  ]},
+  {label:"A few more you will need",kind:"rows",items:[
+    W("承知いたしました","shōchi itashimashita","Understood (more polite)",{say:"しょうちいたしました"}),
+    W("かしこまりました","kashikomarimashita","Certainly (more polite again)"),
+    W("了解です","ryōkai desu","Got it (casual)",{say:"りょうかいです",chk:"Sources say 了解 can sound rude to a senior and is better kept for peers. Ask a native speaker how your workplace sees it."}),
+    W("おはようございます","ohayō gozaimasu","Good morning",{beats:null}),
+    W("ありがとうございます","arigatō gozaimasu","Thank you (polite)")
+  ]}
+ ]},
+{id:"lean",nav:"Lean / Ops",title:"Lean and Ops vocabulary",
+ intro:"Words you will hear in plants, process reviews and continuous-improvement meetings.",
+ tip:"Audio reads the kana reading for each word.",
+ basis:"Readings and senses checked against Kotobank, Weblio and goo dictionaries (現場, 標準化, 品質), the MHLW and Mirasapo Plus 5S pages (整理, 整頓, 清掃, 清潔, 躾), ITmedia Monozukuri on Toyota’s seven wastes, and a business-term source on 報連相.",
+ sets:[
+  {label:"Core terms",kind:"rows",items:[
+    W("改善","kaizen","improvement; continuous improvement",{say:"かいぜん"}),
+    W("現場","genba","the place where the real work happens: shop floor, site",{say:"げんば",note:"Also read げんじょう, mostly for the scene of an incident. In work settings it is げんば."}),
+    W("無駄","muda","waste; something that adds no value",{say:"むだ",note:"Toyota’s seven wastes: rework, overproduction, processing, transport, motion, inventory, waiting."}),
+    W("標準化","hyōjunka","standardization",{say:"ひょうじゅんか"}),
+    W("品質","hinshitsu","quality",{say:"ひんしつ"}),
+    W("不良","furyō","defect; defective",{say:"ふりょう",note:"About a person it can mean delinquent."}),
+    W("納期","nōki","delivery date; due date",{say:"のうき"}),
+    W("報連相","hōrensō","report, inform, consult (報告・連絡・相談)",{say:"ほうれんそう",note:"A pun on ほうれん草 (spinach) that makes it easy to remember."}),
+    W("5S","go-esu","Five S: the workplace-order system",{say:"ごエス",chk:"The reading ごエス is the common spoken form, but I could not confirm it in a source I could open."})
+  ]},
+  {label:"The five S words",kind:"rows",items:[
+    W("整理","seiri","sort: separate what is needed from what is not, and remove the rest",{say:"せいり"}),
+    W("整頓","seiton","set in order: put what is needed where it is easy to use",{say:"せいとん"}),
+    W("清掃","seisō","clean: keep tools and the workplace clean and ready",{say:"せいそう"}),
+    W("清潔","seiketsu","keep the first three at a high standard",{say:"せいけつ"}),
+    W("躾","shitsuke","make the rules a habit",{say:"しつけ"})
+  ]}
+ ]},
+{id:"fin",nav:"FinCrime",title:"FinCrime and fraud vocabulary",
+ intro:"Terms for identity checks, suspicious activity and disputes. Legal and product names vary by firm, so check your own policy wording.",
+ tip:"Audio reads the kana reading. Katakana terms are read as written.",
+ basis:"疑わしい取引の届出 and 犯罪収益移転防止法 (Article 8): Financial Services Agency pages. JAFIC sits in the National Police Agency. マネー・ローンダリング guideline: FSA. Chargeback: PayPal Japan and Square Japan pages. 不正利用 reading: card-security sources.",
+ sets:[
+  {label:"Core terms",kind:"rows",items:[
+    W("本人確認","honnin kakunin","identity verification (the KYC check)",{say:"ほんにんかくにん"}),
+    W("疑わしい取引","utagawashii torihiki","suspicious transaction",{say:"うたがわしいとりひき",note:"Reported as 疑わしい取引の届出 under the Act on Prevention of Transfer of Criminal Proceeds. JAFIC receives and analyses the reports."}),
+    W("マネーロンダリング","manē rondaringu","money laundering",{say:"マネーロンダリング",note:"Official papers write マネー・ローンダリング. Short form: マネロン. Japanese term: 資金洗浄."}),
+    W("不正","fusei","wrongdoing; an improper or illegal act",{say:"ふせい",chk:"Often translated ‘fraud’, but the Japanese word is broader. Ask which word your firm uses for fraud cases (for example 詐欺 for deception crimes)."}),
+    W("返金請求","henkin seikyū","refund request; a claim for money back",{say:"へんきんせいきゅう",chk:"A card dispute handled through the card company is called チャージバック. Ask how your firm uses 返金請求 before you rely on it."})
+  ]},
+  {label:"Related terms",kind:"rows",items:[
+    W("資金洗浄","shikin senjō","money laundering (Japanese term)",{say:"しきんせんじょう"}),
+    W("不正利用","fusei riyō","unauthorized use (of a card or account)",{say:"ふせいりよう"}),
+    W("チャージバック","chājibakku","chargeback",{say:"チャージバック"}),
+    W("届出","todokede","a notification or filing",{say:"とどけで"}),
+    W("犯罪収益移転防止法","hanzai shūeki iten bōshi hō","the Act on Prevention of Transfer of Criminal Proceeds",{say:"はんざいしゅうえきいてんぼうしほう",note:"Short form: 犯収法 (はんしゅうほう)."}),
+    W("金融庁","kin’yūchō","Financial Services Agency (FSA)",{say:"きんゆうちょう"})
+  ]}
+ ]}
+];
+
+/* ---------- AUDIO ---------- */
+var voices=[], jaVoices=[], voice=null, slow=false, token=0, voicesTried=0;
+var pack={ok:false,clips:{},credit:"",short:"",base:"audio/"}, usePack=false, wanted="";
+var player=null;
+try{player=new Audio();player.preload="auto";}catch(e){player=null;}
+function isJa(v){return String(v.lang||"").replace("_","-").toLowerCase()==="ja-jp";}
+function setStatus(t,warn){var s=$("status");s.textContent=t;s.className=warn?"warn":"";}
+function showHelp(on,partial){
+  var h=$("voiceHelp");
+  if(!on){h.hidden=true;h.innerHTML="";return;}
+  h.hidden=false;
+  h.innerHTML="<b>No Japanese (ja-JP) voice on this device. "+(partial?"Recorded clips still play. Anything else is blocked.":"Playback is blocked.")+"</b>The page will not read Japanese with a voice from another language, because that teaches the wrong sounds. Add a Japanese voice, then reload:<ul><li>Windows: Settings, Time and language, Speech, add Japanese.</li><li>Mac, iPhone, iPad: Settings, Accessibility, Spoken Content, Voices, Japanese.</li><li>Android: Settings, System, Languages, Text-to-speech, install Japanese voice data.</li></ul>Menu names change between versions. Chrome and Edge usually work once a Japanese voice is installed.";
+}
+function rank(v){var n=(v.name||"").toLowerCase(),s=0;if(/natural|neural|online|premium|enhanced/.test(n))s+=3;if(/kyoko|otoya|o-ren|hattori|sayaka|haruka|ichiro|nanami|keita|google/.test(n))s+=2;if(v.localService)s+=1;return s;}
+function reportStatus(allCount){
+  if(usePack){
+    if(voice)setStatus("Recorded clips: "+pack.short+". Other text uses "+voice.name+".",false);
+    else setStatus("Recorded clips: "+pack.short+". No Japanese device voice, so other text is blocked.",true);
+    return;
+  }
+  if(voice){setStatus("Japanese voice: "+voice.name+".",false);return;}
+  if(!synth){setStatus("This browser has no speech support. Open the page in Chrome, Edge or Safari.",true);return;}
+  if(allCount||voicesTried>=2){setStatus("No Japanese voice found. Playback is blocked.",true);return;}
+  setStatus("Looking for a Japanese voice on this device.",false);
+}
+function loadVoices(){
+  var all=[];
+  if(synth){try{all=synth.getVoices()||[];}catch(e){all=[];}}
+  voices=all;
+  jaVoices=all.filter(isJa).sort(function(a,b){return rank(b)-rank(a);});
+  var sel=$("voiceSel");
+  if(!wanted){try{wanted=localStorage.getItem("jsl.voice")||"";}catch(e){}}
+  if(!wanted&&pack.ok)wanted="pack";
+  voice=null;
+  for(var i=0;i<jaVoices.length;i++){if(jaVoices[i].name===wanted){voice=jaVoices[i];break;}}
+  if(!voice&&jaVoices.length)voice=jaVoices[0];
+  usePack=pack.ok&&(wanted==="pack"||!voice);
+  sel.innerHTML="";
+  if(pack.ok){var po=document.createElement("option");po.value="pack";po.textContent="Recorded clips ("+pack.short+")";sel.appendChild(po);}
+  jaVoices.forEach(function(v,i){var o=document.createElement("option");o.value="v"+i;o.textContent="Device: "+v.name+(v.localService?"":" (online)");sel.appendChild(o);});
+  if(!sel.options.length){var o2=document.createElement("option");o2.textContent="No Japanese voice";sel.appendChild(o2);}
+  sel.disabled=!pack.ok&&jaVoices.length===0;
+  if(usePack)sel.value="pack";else if(voice)sel.value="v"+jaVoices.indexOf(voice);
+  document.body.classList.toggle("novoice",!voice&&!usePack);
+  reportStatus(all.length);
+  if(!voice&&synth&&(all.length||voicesTried>=2))showHelp(true,usePack);else showHelp(false);
+}
+function mk(text){
+  var u=new SpeechSynthesisUtterance(text);
+  u.voice=voice;u.lang="ja-JP";u.rate=slow?0.6:0.95;
+  return u;
+}
+function guardTts(){
+  if(!synth){setStatus(pack.ok?"This browser has no speech support, so only recorded clips play.":"This browser has no speech support. Open the page in Chrome, Edge or Safari.",true);return false;}
+  if(!voice){loadVoices();}
+  if(!voice){setStatus(pack.ok?"No Japanese device voice, so only recorded clips play.":"No Japanese voice found. Playback is blocked.",true);showHelp(true,usePack);return false;}
+  return true;
+}
+function clipUrl(text){
+  if(!usePack||!pack.ok)return "";
+  if(!Object.prototype.hasOwnProperty.call(pack.clips,text))return "";
+  return pack.base+pack.clips[text];
+}
+function clearMarks(){var a=document.querySelectorAll(".playing");for(var i=0;i<a.length;i++)a[i].classList.remove("playing");}
+function stopAudio(){
+  token++;
+  if(synth){try{synth.cancel();}catch(e){}}
+  if(player){try{player.pause();}catch(e){}}
+  clearMarks();
+}
+function speakList(list){
+  /* device voice only. list: [{text, el}] ; called only from a click handler */
+  var my=++token;
+  var busy=false;
+  try{busy=!!(synth.speaking||synth.pending);}catch(e){}
+  var go=function(){
+    if(my!==token) return;
+    try{
+      try{synth.resume();}catch(e){}
+      list.forEach(function(it){
+        var u=mk(it.text);
+        u.onstart=function(){if(my===token&&it.el)it.el.classList.add("playing");};
+        u.onend=function(){if(it.el)it.el.classList.remove("playing");};
+        u.onerror=function(ev){
+          if(it.el)it.el.classList.remove("playing");
+          var er=ev&&ev.error;
+          if(er&&er!=="interrupted"&&er!=="canceled"){setStatus("The browser blocked or failed the audio ("+er+"). Tap again.",true);}
+        };
+        synth.speak(u);
+      });
+    }catch(e){setStatus("The browser blocked audio. Tap again.",true);}
+  };
+  if(busy){try{synth.cancel();}catch(e){}clearMarks();setTimeout(go,60);}else{go();}
+}
+function chainList(list){
+  /* recorded clips, with the device voice for anything that has no clip. Called from a click handler. */
+  var my=++token,i=0,busy=false;
+  try{busy=!!(synth&&(synth.speaking||synth.pending));}catch(e){}
+  try{if(synth)synth.cancel();}catch(e){}
+  clearMarks();
+  if(player){try{player.pause();}catch(e){}}
+  function mark(it,on){if(it.el)it.el.classList.toggle("playing",on);}
+  function viaVoice(it,cont){
+    if(my!==token)return;
+    if(!synth||!voice){mark(it,false);setStatus("No recording or Japanese voice for this item, so it was skipped.",true);cont();return;}
+    try{
+      var u=mk(it.text);
+      u.onstart=function(){if(my===token)mark(it,true);};
+      u.onend=function(){mark(it,false);cont();};
+      u.onerror=function(ev){
+        mark(it,false);
+        var er=ev&&ev.error;
+        if(er&&er!=="interrupted"&&er!=="canceled"){setStatus("The browser blocked or failed the audio ("+er+"). Tap again.",true);cont();}
+      };
+      try{synth.resume();}catch(e){}
+      synth.speak(u);
+    }catch(e){mark(it,false);cont();}
+  }
+  function next(){
+    if(my!==token||i>=list.length)return;
+    var it=list[i++],url=clipUrl(it.text);
+    if(url&&player){
+      var done=false;
+      var finish=function(){if(done)return;done=true;mark(it,false);next();};
+      var fail=function(){if(done)return;done=true;mark(it,false);viaVoice(it,next);};
+      player.onended=finish;player.onerror=fail;
+      try{
+        var rate=slow?0.7:1;
+        player.src=url;player.defaultPlaybackRate=rate;player.playbackRate=rate;
+        mark(it,true);
+        var p=player.play();
+        if(p&&p.catch)p.catch(fail);
+      }catch(e){fail();}
+    }else{viaVoice(it,next);}
+  }
+  if(busy)setTimeout(next,60);else next();
+}
+function playItems(list){
+  if(!list.length)return;
+  var allClip=true,anyClip=false;
+  list.forEach(function(it){if(clipUrl(it.text))anyClip=true;else allClip=false;});
+  if(!allClip&&!guardTts()){
+    list=list.filter(function(it){return clipUrl(it.text);});
+    if(!list.length)return;
+    anyClip=true;
+  }
+  if(!anyClip){speakList(list);return;}
+  chainList(list);
+}
+function say(text,el){playItems([{text:text,el:el}]);}
+function sayAll(nodes){
+  var list=[];
+  nodes.forEach(function(n){var t=n.getAttribute("data-say");if(t)list.push({text:t,el:n});});
+  playItems(list);
+}
+function loadPack(){
+  if(typeof fetch!=="function")return;
+  try{
+    fetch(pack.base+"manifest.json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("no pack");return r.json();}).then(function(m){
+      if(!m||typeof m!=="object"||!m.clips||typeof m.clips!=="object")return;
+      var clips={},n=0;
+      Object.keys(m.clips).forEach(function(k){var f=m.clips[k];if(typeof f==="string"&&/^[A-Za-z0-9_-]+\.(mp3|wav)$/.test(f)){clips[k]=f;n++;}});
+      if(!n)return;
+      pack.clips=clips;pack.credit=String(m.credit||"recorded voice").slice(0,200);pack.short=String(m.short||pack.credit).slice(0,40);pack.ok=true;
+      var c=$("packCredit");if(c){c.hidden=false;c.textContent="Recorded clips: "+pack.credit+". Generated speech. Follow the voice’s own terms of use.";}
+      loadVoices();
+    }).catch(function(){/* no audio pack: device voice only */});
+  }catch(e){}
+}
+
+/* ---------- RENDER ---------- */
+function badge(text){
+  var d=document.createElement("div");
+  var b=document.createElement("span");b.className="flagb";b.innerHTML=FLAG;
+  var t=document.createElement("span");t.textContent=FLAG_TXT;b.appendChild(t);
+  d.appendChild(b);
+  if(text){var w=document.createElement("span");w.className="flagwhy";w.textContent=text;d.appendChild(w);}
+  return d;
+}
+function beatsEl(beats){
+  var wrap=document.createElement("div");
+  var row=document.createElement("div");row.className="beats";
+  var pitch=false,names=[];
+  beats.forEach(function(b){
+    var ch=Array.isArray(b)?b[0]:b,lv=Array.isArray(b)?b[1]:"";
+    var s=document.createElement("span");s.className="beat"+(lv?" "+lv:"");s.textContent=ch;s.setAttribute("lang","ja");
+    if(lv)pitch=true;
+    names.push(ch+(lv?(lv==="H"?" high":" low"):""));
+    row.appendChild(s);
+  });
+  row.setAttribute("role","img");
+  row.setAttribute("aria-label",beats.length+" beats: "+names.join(", "));
+  wrap.appendChild(row);
+  var n=document.createElement("div");n.className="beatn";n.textContent=beats.length+(beats.length===1?" beat":" beats")+(pitch?", pitch shown":"");
+  wrap.appendChild(n);
+  return wrap;
+}
+function itemEl(it){
+  var d=document.createElement("div");d.className="item";d.setAttribute("data-say",it.say);
+  var b=document.createElement("button");b.type="button";b.className="play";b.innerHTML=ICON;
+  b.setAttribute("aria-label","Play "+it.jp+(it.ro?", "+it.ro:""));
+  b.addEventListener("click",function(){say(it.say,d);});
+  d.appendChild(b);
+  var t=document.createElement("div");
+  var jp=document.createElement("div");jp.className="jp";jp.setAttribute("lang","ja");jp.textContent=it.jp;t.appendChild(jp);
+  var ro=document.createElement("div");ro.className="ro";ro.textContent=it.ro;t.appendChild(ro);
+  var en=document.createElement("div");en.className="en";en.textContent=it.en;t.appendChild(en);
+  if(it.beats)t.appendChild(beatsEl(it.beats));
+  if(it.note){var n=document.createElement("div");n.className="note";n.textContent=it.note;t.appendChild(n);}
+  if(it.chk)t.appendChild(badge(it.chk));
+  d.appendChild(t);
+  return d;
+}
+function tileEl(it){
+  if(!it){var g=document.createElement("span");g.className="gap";g.setAttribute("aria-hidden","true");return g;}
+  var b=document.createElement("button");b.type="button";b.className="tile";b.setAttribute("data-say",it.say);
+  b.setAttribute("aria-label","Play "+it.jp+", "+it.ro);
+  var k=document.createElement("span");k.className="k";k.setAttribute("lang","ja");k.textContent=it.jp;
+  var r=document.createElement("span");r.className="r";r.textContent=it.ro;
+  b.appendChild(k);b.appendChild(r);
+  b.addEventListener("click",function(){say(it.say,b);});
+  return b;
+}
+function pairEl(p){
+  var d=document.createElement("div");d.className="pair";
+  var g=document.createElement("div");g.className="items";
+  g.appendChild(itemEl(p[0]));g.appendChild(itemEl(p[1]));
+  d.appendChild(g);
+  var c=document.createElement("p");c.textContent=p[2];d.appendChild(c);
+  return d;
+}
+function setEl(set){
+  var s=document.createElement("div");s.className="set";
+  var h=document.createElement("h3");
+  var hs=document.createElement("span");hs.textContent=set.label;h.appendChild(hs);
+  s.appendChild(h);
+  if(set.desc){var p=document.createElement("p");p.textContent=set.desc;s.appendChild(p);}
+  if(set.flag){s.appendChild(badge(set.flag));}
+  var playable=null;
+  if(set.kind==="tiles5"||set.kind==="tiles3"){
+    var g=document.createElement("div");g.className="tiles "+(set.kind==="tiles5"?"c5":"c3");
+    set.items.forEach(function(it){g.appendChild(tileEl(it));});
+    s.appendChild(g);playable=g;
+  }else if(set.kind==="pairs"){
+    var pw=document.createElement("div");pw.className="pairs";
+    set.pairs.forEach(function(p){pw.appendChild(pairEl(p));});
+    s.appendChild(pw);playable=pw;
+    if(set.extra){var eg=document.createElement("div");eg.className="items";set.extra.forEach(function(it){eg.appendChild(itemEl(it));});s.appendChild(eg);}
+  }else{
+    var ig=document.createElement("div");ig.className="items";
+    set.items.forEach(function(it){ig.appendChild(itemEl(it));});
+    s.appendChild(ig);playable=ig;
+  }
+  if(set.kind!=="pairs"){
+    var all=document.createElement("button");all.type="button";all.className="all";all.textContent="Play all";
+    all.setAttribute("aria-label","Play all in "+set.label);
+    all.addEventListener("click",function(){sayAll([].slice.call(playable.querySelectorAll("[data-say]")));});
+    h.appendChild(all);
+  }
+  return s;
+}
+function render(){
+  var host=$("lesson"),nav=$("nav");
+  SECTIONS.forEach(function(sec,i){
+    var s=document.createElement("section");s.className="sec";s.id="sec-"+sec.id;
+    var h=document.createElement("h2");
+    var n=document.createElement("span");n.className="num";n.textContent=String(i+1);
+    var t=document.createElement("span");t.textContent=sec.title;
+    h.appendChild(n);h.appendChild(t);s.appendChild(h);
+    var p=document.createElement("p");p.textContent=sec.intro;s.appendChild(p);
+    if(sec.tip){var tp=document.createElement("p");tp.className="tip";tp.textContent=sec.tip;s.appendChild(tp);}
+    if(sec.basis){var bp=document.createElement("p");bp.className="basis";var bb=document.createElement("b");bb.textContent="Checked against: ";bp.appendChild(bb);bp.appendChild(document.createTextNode(sec.basis));s.appendChild(bp);}
+    sec.sets.forEach(function(set){s.appendChild(setEl(set));});
+    host.appendChild(s);
+    var nb=document.createElement("button");nb.type="button";nb.textContent=sec.nav;
+    nb.addEventListener("click",function(){jump("sec-"+sec.id);});
+    nav.appendChild(nb);
+  });
+  var tb=document.createElement("button");tb.type="button";tb.textContent="Tracker";
+  tb.addEventListener("click",function(){jump("sec-tracker");});
+  nav.insertBefore(tb,nav.firstChild);
+}
+function jump(id){
+  var e=$(id);if(!e)return;
+  var reduce=false;try{reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(x){}
+  try{e.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});}catch(x){e.scrollIntoView();}
+}
+function renderFoot(){
+  var f=$("foot");
+  f.innerHTML="<h2>How this was checked</h2><ul>"+
+  "<li>Readings and meanings were checked in Japanese dictionaries and official or industry pages (Kotobank, Weblio, goo, FSA, MHLW, Mirasapo Plus, ITmedia, PayPal Japan, Square Japan). Where a source did not confirm something, the item carries the “Check with a native speaker” flag.</li>"+
+  "<li>Phonetics claims come from university and language-institute material (TUFS Language Modules, a UNC Chapel Hill phonetics handout, Max Planck and PMC papers on mora timing, Tagalog phonology references).</li>"+
+  "<li>Not confirmed: the ごエス reading, how firms use 返金請求 against チャージバック, how 不正 maps to ‘fraud’, whether 了解 is safe at your workplace, and every Tagalog-to-Japanese transfer claim marked as inference.</li></ul>"+
+  "<p id=\"packCredit\" hidden></p>"+
+  "<p>The voice is a computer, so it can misread a word or flatten pitch. For pitch accent, compare with OJAD or the NHK accent dictionary and with real speakers. Audio was not heard during the build of this page, so test it on your own device.</p>";
+}
+
+/* ---------- CONTROLS ---------- */
+function setSpeed(isSlow){
+  slow=isSlow;
+  $("spNormal").setAttribute("aria-pressed",String(!isSlow));
+  $("spSlow").setAttribute("aria-pressed",String(isSlow));
+  try{localStorage.setItem("jsl.slow",isSlow?"1":"0");}catch(e){}
+}
+function tryPlay(){
+  var t=$("tryJp").value.trim();
+  if(!t){setStatus("Type some Japanese first.",true);return;}
+  if(!/[぀-ヿ㐀-鿿]/.test(t)){$("tryHint").textContent="No Japanese characters found. The voice may spell letters out or stay silent. Try kana or kanji.";}
+  else{$("tryHint").textContent="Press Enter or Play.";}
+  say(t,null);
+}
+function bindControls(){
+  $("spNormal").addEventListener("click",function(){setSpeed(false);});
+  $("spSlow").addEventListener("click",function(){setSpeed(true);});
+  $("stopBtn").addEventListener("click",stopAudio);
+  $("voiceSel").addEventListener("change",function(){
+    var val=$("voiceSel").value;
+    stopAudio();
+    if(val==="pack"&&pack.ok){wanted="pack";usePack=true;}
+    else{
+      var v=jaVoices[parseInt(String(val).slice(1),10)];
+      if(!v)return;
+      voice=v;wanted=v.name;usePack=false;
+    }
+    document.body.classList.toggle("novoice",!voice&&!usePack);
+    reportStatus(voices.length);
+    try{localStorage.setItem("jsl.voice",wanted);}catch(e){}
+  });
+  $("tryBtn").addEventListener("click",tryPlay);
+  $("tryJp").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();tryPlay();}});
+  try{if(localStorage.getItem("jsl.slow")==="1")setSpeed(true);}catch(e){}
+}
+
+/* ---------- TRACKER ---------- */
+var KEY="jsl.tracker.v1", PLAN_MIN=90;
+var GATES=[{lvl:"N5",y:2027,m:7},{lvl:"N4",y:2027,m:12},{lvl:"N3",y:2028,m:12},{lvl:"N2",y:2029,m:12}];
+var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+var store={ok:true}, data={start:"",log:[]}, clearArmed=false, clearTimer=null;
+function pad(n){return n<10?"0"+n:""+n;}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function parseYmd(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return null;var d=new Date(+m[1],+m[2]-1,+m[3]);return(d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3])?d:null;}
+function dayDiff(a,b){return Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/86400000);}
+function hrs(min){return (min/60).toFixed(1);}
+function firstSunday(y,m){var d=new Date(y,m-1,1);return new Date(y,m-1,1+((7-d.getDay())%7));}
+function today(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());}
+function load(){
+  try{
+    var t="__jsl_test__";localStorage.setItem(t,"1");localStorage.removeItem(t);
+  }catch(e){store.ok=false;}
+  if(store.ok){
+    try{
+      var raw=localStorage.getItem(KEY);
+      if(raw){
+        var o=JSON.parse(raw);
+        if(o&&typeof o==="object"){
+          if(parseYmd(o.start))data.start=o.start;
+          if(Array.isArray(o.log)){
+            data.log=o.log.filter(function(e){return e&&parseYmd(e.d)&&typeof e.m==="number"&&e.m>0&&e.m<=1440&&typeof e.id==="string";});
+          }
+        }
+      }
+    }catch(e){/* corrupt data: start fresh */}
+  }
+  if(!data.start){data.start=ymd(today());save();}
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(data));if(!store.ok){store.ok=true;}}
+  catch(e){store.ok=false;}
+  $("storeWarn").hidden=store.ok;
+}
+function sumMin(from,to){var s=0;data.log.forEach(function(e){var d=parseYmd(e.d);if(d&&d>=from&&d<=to)s+=e.m;});return s;}
+function renderTracker(){
+  $("storeWarn").hidden=store.ok;
+  var t=today(),start=parseYmd(data.start)||t;
+  var elapsed=Math.max(0,dayDiff(start,t)+1);
+  var planMin=elapsed*PLAN_MIN;
+  var all=0;data.log.forEach(function(e){all+=e.m;});
+  var tod=sumMin(t,t);
+  var w0=new Date(t.getFullYear(),t.getMonth(),t.getDate()-6);
+  var wk=sumMin(w0,t);
+  var wkPlan=Math.min(7,elapsed)*PLAN_MIN;
+  $("stToday").textContent=tod+" min";$("stTodaySub").textContent="plan "+PLAN_MIN+" min";
+  $("st7").textContent=hrs(wk)+" h";$("st7Sub").textContent="plan "+hrs(wkPlan)+" h";
+  $("stTot").textContent=hrs(all)+" h";$("stTotSub").textContent="plan to date "+hrs(planMin)+" h";
+  var pct=planMin>0?Math.min(100,Math.round(all/planMin*100)):0;
+  $("meterFill").style.width=pct+"%";$("meter").setAttribute("aria-valuenow",String(pct));
+  var pl=$("paceLine"),diff=all-planMin;
+  if(elapsed===0){pl.textContent="Plan starts on "+data.start+".";pl.className="";}
+  else if(diff>=0){pl.textContent="Ahead of plan by "+hrs(diff)+" h.";pl.className="ahead";}
+  else{pl.textContent="Behind plan by "+hrs(-diff)+" h.";pl.className="behind";}
+  /* sparkline */
+  var sp=$("spark");sp.innerHTML="";var summary=[];
+  for(var i=13;i>=0;i--){
+    var d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i),m=sumMin(d,d);
+    var b=document.createElement("div");b.className="b"+(m>=PLAN_MIN?" hit":"");
+    var bar=document.createElement("i");bar.style.height=Math.max(2,Math.min(100,m/PLAN_MIN*100)*0.5)+"px";
+    var lab=document.createElement("em");lab.textContent=String(d.getDate());
+    b.appendChild(bar);b.appendChild(lab);sp.appendChild(b);
+    summary.push(ymd(d)+": "+m+" min");
+  }
+  sp.setAttribute("aria-label","Minutes studied per day, last 14 days. "+summary.join("; "));
+  /* entries */
+  var ul=$("entries");ul.innerHTML="";
+  var recent=data.log.slice().sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:(a.id<b.id?1:-1);}).slice(0,8);
+  if(!recent.length){var li0=document.createElement("li");li0.textContent="No time logged yet.";ul.appendChild(li0);}
+  recent.forEach(function(e){
+    var li=document.createElement("li");
+    var sp1=document.createElement("span");sp1.textContent=e.d+"  ·  "+e.m+" min";
+    var rb=document.createElement("button");rb.type="button";rb.textContent="Remove";rb.setAttribute("aria-label","Remove "+e.m+" minutes on "+e.d);
+    rb.addEventListener("click",function(){data.log=data.log.filter(function(x){return x.id!==e.id;});save();renderTracker();$("logMsg").textContent="Removed "+e.m+" min on "+e.d+".";});
+    li.appendChild(sp1);li.appendChild(rb);ul.appendChild(li);
+  });
+  /* gates */
+  var gh=$("gates");gh.innerHTML="";var nextDone=false;
+  GATES.forEach(function(g){
+    var gd=firstSunday(g.y,g.m),left=dayDiff(t,gd),passed=left<0;
+    var planToGate=Math.max(0,dayDiff(start,gd))*PLAN_MIN;
+    var card=document.createElement("div");card.className="gate";
+    if(!passed&&!nextDone){card.className+=" next";nextDone=true;}
+    var h=document.createElement("h3");var a=document.createElement("span");a.textContent=g.lvl;h.appendChild(a);
+    if(card.className.indexOf("next")>-1){var sm=document.createElement("small");sm.textContent="Next gate";h.appendChild(sm);}
+    card.appendChild(h);
+    var dd=document.createElement("div");dd.className="d";dd.textContent=MONTHS[g.m-1]+" "+g.y;card.appendChild(dd);
+    var m1=document.createElement("div");m1.className="m";
+    m1.textContent=passed?"Estimated date has passed.":"Est. "+gd.getDate()+" "+MONTHS[g.m-1].slice(0,3)+" "+g.y+" · "+left+" days ("+Math.round(left/7)+" wk)";
+    card.appendChild(m1);
+    var m2=document.createElement("div");m2.className="m";
+    m2.textContent="Plan by then: "+hrs(planToGate)+" h. Logged: "+hrs(all)+" h.";card.appendChild(m2);
+    var gp=planToGate>0?Math.min(100,Math.round(all/planToGate*100)):0;
+    var mt=document.createElement("div");mt.className="meter";mt.setAttribute("role","progressbar");mt.setAttribute("aria-label",g.lvl+" hours logged against plan hours");mt.setAttribute("aria-valuemin","0");mt.setAttribute("aria-valuemax","100");mt.setAttribute("aria-valuenow",String(gp));
+    var mf=document.createElement("span");mf.style.width=gp+"%";mt.appendChild(mf);card.appendChild(mt);
+    var m3=document.createElement("div");m3.className="m";m3.textContent=gp+"% of plan hours for this gate";card.appendChild(m3);
+    gh.appendChild(card);
+  });
+  $("planStart").value=data.start;
+}
+function bindTracker(){
+  var q=$("quick");
+  [15,30,45,60,90].forEach(function(n){
+    var b=document.createElement("button");b.type="button";b.textContent=n+" min";
+    b.addEventListener("click",function(){$("logMin").value=String(n);});
+    q.appendChild(b);
+  });
+  $("logDate").value=ymd(today());
+  $("logForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var d=$("logDate").value,m=parseInt($("logMin").value,10);
+    if(!parseYmd(d)){$("logMsg").textContent="Pick a valid date.";return;}
+    if(!(m>0&&m<=600)){$("logMsg").textContent="Enter minutes between 1 and 600.";return;}
+    data.log.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:d,m:m});
+    save();renderTracker();
+    $("logMsg").textContent="Logged "+m+" min on "+d+"."+(store.ok?"":" Not saved: storage is blocked.");
+  });
+  $("planStart").addEventListener("change",function(){
+    var v=$("planStart").value;
+    if(parseYmd(v)){data.start=v;save();renderTracker();}
+  });
+  $("copyBtn").addEventListener("click",function(){
+    var lines=["Japanese Sound Lab study log","Plan: "+PLAN_MIN+" min a day from "+data.start];
+    data.log.slice().sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0;}).forEach(function(e){lines.push(e.d+", "+e.m+" min");});
+    var text=lines.join("\n"),box=$("copyBox");
+    var fallback=function(){box.hidden=false;box.value=text;try{box.focus();box.select();}catch(x){}$("logMsg").textContent="Select and copy the text below.";};
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){$("logMsg").textContent="Log copied.";box.hidden=true;},fallback);
+      }else{fallback();}
+    }catch(x){fallback();}
+  });
+  $("clearBtn").addEventListener("click",function(){
+    var b=$("clearBtn");
+    if(!clearArmed){clearArmed=true;b.textContent="Tap again to clear everything";clearTimer=setTimeout(function(){clearArmed=false;b.textContent="Clear all tracker data";},4000);return;}
+    clearTimeout(clearTimer);clearArmed=false;b.textContent="Clear all tracker data";
+    data={start:ymd(today()),log:[]};save();renderTracker();$("logMsg").textContent="Tracker cleared.";
+  });
+}
+
+/* ---------- START ---------- */
+render();
+renderFoot();
+bindControls();
+load();
+bindTracker();
+renderTracker();
+loadVoices();
+loadPack();
+if(synth){
+  try{synth.onvoiceschanged=function(){loadVoices();};}catch(e){}
+  setTimeout(function(){voicesTried=1;loadVoices();},600);
+  setTimeout(function(){voicesTried=2;loadVoices();},1800);
+}
+})();
+</script>
+</body>
+</html>
