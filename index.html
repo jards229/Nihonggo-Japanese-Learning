@@ -411,7 +411,7 @@ var SECTIONS = [
 
 /* ---------- AUDIO ---------- */
 var voices=[], jaVoices=[], voice=null, slow=false, token=0, voicesTried=0;
-var pack={ok:false,clips:{},credit:"",base:"audio/"}, usePack=false, wanted="";
+var pack={ok:false,clips:{},credit:"",short:"",base:"audio/"}, usePack=false, wanted="";
 var player=null;
 try{player=new Audio();player.preload="auto";}catch(e){player=null;}
 function isJa(v){return String(v.lang||"").replace("_","-").toLowerCase()==="ja-jp";}
@@ -425,8 +425,8 @@ function showHelp(on,partial){
 function rank(v){var n=(v.name||"").toLowerCase(),s=0;if(/natural|neural|online|premium|enhanced/.test(n))s+=3;if(/kyoko|otoya|o-ren|hattori|sayaka|haruka|ichiro|nanami|keita|google/.test(n))s+=2;if(v.localService)s+=1;return s;}
 function reportStatus(allCount){
   if(usePack){
-    if(voice)setStatus("Recorded clips: "+pack.credit+". Other text uses "+voice.name+".",false);
-    else setStatus("Recorded clips: "+pack.credit+". No Japanese device voice, so other text is blocked.",true);
+    if(voice)setStatus("Recorded clips: "+pack.short+". Other text uses "+voice.name+".",false);
+    else setStatus("Recorded clips: "+pack.short+". No Japanese device voice, so other text is blocked.",true);
     return;
   }
   if(voice){setStatus("Japanese voice: "+voice.name+".",false);return;}
@@ -447,7 +447,7 @@ function loadVoices(){
   if(!voice&&jaVoices.length)voice=jaVoices[0];
   usePack=pack.ok&&(wanted==="pack"||!voice);
   sel.innerHTML="";
-  if(pack.ok){var po=document.createElement("option");po.value="pack";po.textContent="Recorded clips ("+pack.credit+")";sel.appendChild(po);}
+  if(pack.ok){var po=document.createElement("option");po.value="pack";po.textContent="Recorded clips ("+pack.short+")";sel.appendChild(po);}
   jaVoices.forEach(function(v,i){var o=document.createElement("option");o.value="v"+i;o.textContent="Device: "+v.name+(v.localService?"":" (online)");sel.appendChild(o);});
   if(!sel.options.length){var o2=document.createElement("option");o2.textContent="No Japanese voice";sel.appendChild(o2);}
   sel.disabled=!pack.ok&&jaVoices.length===0;
@@ -572,7 +572,7 @@ function loadPack(){
       var clips={},n=0;
       Object.keys(m.clips).forEach(function(k){var f=m.clips[k];if(typeof f==="string"&&/^[A-Za-z0-9_-]+\.(mp3|wav)$/.test(f)){clips[k]=f;n++;}});
       if(!n)return;
-      pack.clips=clips;pack.credit=String(m.credit||"recorded voice").slice(0,80);pack.ok=true;
+      pack.clips=clips;pack.credit=String(m.credit||"recorded voice").slice(0,200);pack.short=String(m.short||pack.credit).slice(0,40);pack.ok=true;
       var c=$("packCredit");if(c){c.hidden=false;c.textContent="Recorded clips: "+pack.credit+". Generated speech. Follow the voice’s own terms of use.";}
       loadVoices();
     }).catch(function(){/* no audio pack: device voice only */});

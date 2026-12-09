@@ -4,18 +4,20 @@ Language moat -- road to bilingualism
 ## Japanese Sound Lab
 `index.html` is a single self-contained page. It plays Japanese with the device's ja-JP voice and never falls back to another language.
 
-### Optional: recorded audio pack (free, VOICEVOX)
-The page also plays recorded clips when `audio/manifest.json` sits next to `index.html`. A clip is used when one exists for the text. Everything else uses the device voice. The voice dropdown switches between the two.
+### Recorded audio pack
+The page plays recorded clips when `audio/manifest.json` sits next to `index.html`. A clip is used when one exists for the text. Everything else uses the device voice. The voice dropdown switches between the two. The committed `audio/` folder was built with Open JTalk (below).
 
-1. Install and start [VOICEVOX](https://voicevox.hiroshiba.jp/) (engine on `http://127.0.0.1:50021`). Install `ffmpeg` and Node.js.
-2. List voices: `python3 tools/make_audio.py --list`
-3. Build clips: `python3 tools/make_audio.py --speaker <id>`
-   - Writes `audio/manifest.json` and one clip per text (about 300 texts).
-   - Safe to re-run. Existing clips are skipped. `--force` rebuilds all.
-4. Listen to the clips, especially はし (箸/橋) and the lone は/へ/を.
-5. Commit `audio/` and publish the page together with that folder.
+Build or rebuild it:
+- `python3 tools/make_audio.py --engine openjtalk`
+  - Needs `open_jtalk`, ffmpeg and Node.js. Debian/Ubuntu: `apt install open-jtalk open-jtalk-mecab-naist-jdic hts-voice-nitech-jp-atr503-m001`.
+  - One plain male voice. Credit required (CC BY 3.0, Nagoya Institute of Technology). The page shows it.
+- `python3 tools/make_audio.py --engine voicevox --list`, then `--engine voicevox --speaker <id>`
+  - Needs [VOICEVOX](https://voicevox.hiroshiba.jp/) running on `http://127.0.0.1:50021`. Nicer character voices. Read each character's terms. The page shows the credit.
+- Safe to re-run. Existing clips are skipped. `--force` rebuilds all. Re-run after changing words in `index.html`.
 
-Rules:
-- The page shows the voice credit from the manifest ("VOICEVOX:<character>"). Read that character's own terms of use before sharing the page with anyone.
-- `tools/overrides.json` changes what the engine reads for a text. It reads は/へ/を as katakana so they are not read as particles. It sets pitch for 箸 and 橋 with AquesTalk-style kana (`'` marks the pitch drop). Edit it if a clip sounds wrong.
-- If you change the words in `index.html`, re-run step 3.
+`tools/overrides.json` changes what the engine reads for a text, per engine. It reads は/へ/を as katakana so they are not read as particles. It gives 箸 and 橋 explicit pitch for VOICEVOX. For Open JTalk it lengthens おじいさん and おばあさん, because that voice shortens those long vowels.
+
+Known limits of the Open JTalk clips:
+- The voice is dated and robotic, but its dictionary gives 箸 a falling pitch and 橋 a rising pitch (measured).
+- Extra-beat pairs (long vowel, small っ) are 17% to 36% longer than their short partner. A real speaker makes a larger gap.
+- Nobody has listened to the clips yet. Check them by ear.
