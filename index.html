@@ -411,49 +411,76 @@ var SECTIONS = [
 
 /* ---------- AUDIO ---------- */
 var voices=[], jaVoices=[], voice=null, slow=false, token=0, voicesTried=0;
+var pack={ok:false,clips:{},credit:"",base:"audio/"}, usePack=false, wanted="";
+var player=null;
+try{player=new Audio();player.preload="auto";}catch(e){player=null;}
 function isJa(v){return String(v.lang||"").replace("_","-").toLowerCase()==="ja-jp";}
 function setStatus(t,warn){var s=$("status");s.textContent=t;s.className=warn?"warn":"";}
-function showHelp(on){
+function showHelp(on,partial){
   var h=$("voiceHelp");
   if(!on){h.hidden=true;h.innerHTML="";return;}
   h.hidden=false;
-  h.innerHTML="<b>No Japanese (ja-JP) voice on this device. Playback is blocked.</b>The page will not read Japanese with a voice from another language, because that teaches the wrong sounds. Add a Japanese voice, then reload:<ul><li>Windows: Settings, Time and language, Speech, add Japanese.</li><li>Mac, iPhone, iPad: Settings, Accessibility, Spoken Content, Voices, Japanese.</li><li>Android: Settings, System, Languages, Text-to-speech, install Japanese voice data.</li></ul>Menu names change between versions. Chrome and Edge usually work once a Japanese voice is installed.";
+  h.innerHTML="<b>No Japanese (ja-JP) voice on this device. "+(partial?"Recorded clips still play. Anything else is blocked.":"Playback is blocked.")+"</b>The page will not read Japanese with a voice from another language, because that teaches the wrong sounds. Add a Japanese voice, then reload:<ul><li>Windows: Settings, Time and language, Speech, add Japanese.</li><li>Mac, iPhone, iPad: Settings, Accessibility, Spoken Content, Voices, Japanese.</li><li>Android: Settings, System, Languages, Text-to-speech, install Japanese voice data.</li></ul>Menu names change between versions. Chrome and Edge usually work once a Japanese voice is installed.";
 }
 function rank(v){var n=(v.name||"").toLowerCase(),s=0;if(/natural|neural|online|premium|enhanced/.test(n))s+=3;if(/kyoko|otoya|o-ren|hattori|sayaka|haruka|ichiro|nanami|keita|google/.test(n))s+=2;if(v.localService)s+=1;return s;}
+function reportStatus(allCount){
+  if(usePack){
+    if(voice)setStatus("Recorded clips: "+pack.credit+". Other text uses "+voice.name+".",false);
+    else setStatus("Recorded clips: "+pack.credit+". No Japanese device voice, so other text is blocked.",true);
+    return;
+  }
+  if(voice){setStatus("Japanese voice: "+voice.name+".",false);return;}
+  if(!synth){setStatus("This browser has no speech support. Open the page in Chrome, Edge or Safari.",true);return;}
+  if(allCount||voicesTried>=2){setStatus("No Japanese voice found. Playback is blocked.",true);return;}
+  setStatus("Looking for a Japanese voice on this device.",false);
+}
 function loadVoices(){
-  if(!synth){setStatus("This browser has no speech support. Open the page in Chrome, Edge or Safari.",true);document.body.classList.add("novoice");return;}
-  var all=[];try{all=synth.getVoices()||[];}catch(e){all=[];}
+  var all=[];
+  if(synth){try{all=synth.getVoices()||[];}catch(e){all=[];}}
   voices=all;
   jaVoices=all.filter(isJa).sort(function(a,b){return rank(b)-rank(a);});
-  var sel=$("voiceSel"),pref="";
-  try{pref=localStorage.getItem("jsl.voice")||"";}catch(e){}
-  var keep=voice?voice.name:pref;
+  var sel=$("voiceSel");
+  if(!wanted){try{wanted=localStorage.getItem("jsl.voice")||"";}catch(e){}}
+  if(!wanted&&pack.ok)wanted="pack";
+  voice=null;
+  for(var i=0;i<jaVoices.length;i++){if(jaVoices[i].name===wanted){voice=jaVoices[i];break;}}
+  if(!voice&&jaVoices.length)voice=jaVoices[0];
+  usePack=pack.ok&&(wanted==="pack"||!voice);
   sel.innerHTML="";
-  jaVoices.forEach(function(v,i){var o=document.createElement("option");o.value=String(i);o.textContent=v.name+(v.localService?"":" (online)");sel.appendChild(o);});
-  var idx=0;
-  if(keep){for(var i=0;i<jaVoices.length;i++){if(jaVoices[i].name===keep){idx=i;break;}}}
-  sel.disabled=jaVoices.length===0;
-  if(jaVoices.length){sel.value=String(idx);voice=jaVoices[idx];}else{voice=null;var o2=document.createElement("option");o2.textContent="No Japanese voice";sel.appendChild(o2);}
-  document.body.classList.toggle("novoice",!voice);
-  if(voice){setStatus("Japanese voice: "+voice.name+".",false);showHelp(false);}
-  else if(all.length||voicesTried>=2){setStatus("No Japanese voice found. Playback is blocked.",true);showHelp(true);}
-  else{setStatus("Looking for a Japanese voice on this device.",false);}
+  if(pack.ok){var po=document.createElement("option");po.value="pack";po.textContent="Recorded clips ("+pack.credit+")";sel.appendChild(po);}
+  jaVoices.forEach(function(v,i){var o=document.createElement("option");o.value="v"+i;o.textContent="Device: "+v.name+(v.localService?"":" (online)");sel.appendChild(o);});
+  if(!sel.options.length){var o2=document.createElement("option");o2.textContent="No Japanese voice";sel.appendChild(o2);}
+  sel.disabled=!pack.ok&&jaVoices.length===0;
+  if(usePack)sel.value="pack";else if(voice)sel.value="v"+jaVoices.indexOf(voice);
+  document.body.classList.toggle("novoice",!voice&&!usePack);
+  reportStatus(all.length);
+  if(!voice&&synth&&(all.length||voicesTried>=2))showHelp(true,usePack);else showHelp(false);
 }
 function mk(text){
   var u=new SpeechSynthesisUtterance(text);
   u.voice=voice;u.lang="ja-JP";u.rate=slow?0.6:0.95;
   return u;
 }
-function guard(){
-  if(!synth){setStatus("This browser has no speech support. Open the page in Chrome, Edge or Safari.",true);return false;}
+function guardTts(){
+  if(!synth){setStatus(pack.ok?"This browser has no speech support, so only recorded clips play.":"This browser has no speech support. Open the page in Chrome, Edge or Safari.",true);return false;}
   if(!voice){loadVoices();}
-  if(!voice){setStatus("No Japanese voice found. Playback is blocked.",true);showHelp(true);return false;}
+  if(!voice){setStatus(pack.ok?"No Japanese device voice, so only recorded clips play.":"No Japanese voice found. Playback is blocked.",true);showHelp(true,usePack);return false;}
   return true;
 }
+function clipUrl(text){
+  if(!usePack||!pack.ok)return "";
+  if(!Object.prototype.hasOwnProperty.call(pack.clips,text))return "";
+  return pack.base+pack.clips[text];
+}
 function clearMarks(){var a=document.querySelectorAll(".playing");for(var i=0;i<a.length;i++)a[i].classList.remove("playing");}
-function stopAudio(){token++;if(synth){try{synth.cancel();}catch(e){}}clearMarks();}
+function stopAudio(){
+  token++;
+  if(synth){try{synth.cancel();}catch(e){}}
+  if(player){try{player.pause();}catch(e){}}
+  clearMarks();
+}
 function speakList(list){
-  /* list: [{text, el}] ; called only from a click handler */
+  /* device voice only. list: [{text, el}] ; called only from a click handler */
   var my=++token;
   var busy=false;
   try{busy=!!(synth.speaking||synth.pending);}catch(e){}
@@ -476,15 +503,80 @@ function speakList(list){
   };
   if(busy){try{synth.cancel();}catch(e){}clearMarks();setTimeout(go,60);}else{go();}
 }
-function say(text,el){
-  if(!guard()) return;
-  speakList([{text:text,el:el}]);
+function chainList(list){
+  /* recorded clips, with the device voice for anything that has no clip. Called from a click handler. */
+  var my=++token,i=0,busy=false;
+  try{busy=!!(synth&&(synth.speaking||synth.pending));}catch(e){}
+  try{if(synth)synth.cancel();}catch(e){}
+  clearMarks();
+  if(player){try{player.pause();}catch(e){}}
+  function mark(it,on){if(it.el)it.el.classList.toggle("playing",on);}
+  function viaVoice(it,cont){
+    if(my!==token)return;
+    if(!synth||!voice){mark(it,false);setStatus("No recording or Japanese voice for this item, so it was skipped.",true);cont();return;}
+    try{
+      var u=mk(it.text);
+      u.onstart=function(){if(my===token)mark(it,true);};
+      u.onend=function(){mark(it,false);cont();};
+      u.onerror=function(ev){
+        mark(it,false);
+        var er=ev&&ev.error;
+        if(er&&er!=="interrupted"&&er!=="canceled"){setStatus("The browser blocked or failed the audio ("+er+"). Tap again.",true);cont();}
+      };
+      try{synth.resume();}catch(e){}
+      synth.speak(u);
+    }catch(e){mark(it,false);cont();}
+  }
+  function next(){
+    if(my!==token||i>=list.length)return;
+    var it=list[i++],url=clipUrl(it.text);
+    if(url&&player){
+      var done=false;
+      var finish=function(){if(done)return;done=true;mark(it,false);next();};
+      var fail=function(){if(done)return;done=true;mark(it,false);viaVoice(it,next);};
+      player.onended=finish;player.onerror=fail;
+      try{
+        var rate=slow?0.7:1;
+        player.src=url;player.defaultPlaybackRate=rate;player.playbackRate=rate;
+        mark(it,true);
+        var p=player.play();
+        if(p&&p.catch)p.catch(fail);
+      }catch(e){fail();}
+    }else{viaVoice(it,next);}
+  }
+  if(busy)setTimeout(next,60);else next();
 }
+function playItems(list){
+  if(!list.length)return;
+  var allClip=true,anyClip=false;
+  list.forEach(function(it){if(clipUrl(it.text))anyClip=true;else allClip=false;});
+  if(!allClip&&!guardTts()){
+    list=list.filter(function(it){return clipUrl(it.text);});
+    if(!list.length)return;
+    anyClip=true;
+  }
+  if(!anyClip){speakList(list);return;}
+  chainList(list);
+}
+function say(text,el){playItems([{text:text,el:el}]);}
 function sayAll(nodes){
-  if(!guard()) return;
   var list=[];
   nodes.forEach(function(n){var t=n.getAttribute("data-say");if(t)list.push({text:t,el:n});});
-  if(list.length) speakList(list);
+  playItems(list);
+}
+function loadPack(){
+  if(typeof fetch!=="function")return;
+  try{
+    fetch(pack.base+"manifest.json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("no pack");return r.json();}).then(function(m){
+      if(!m||typeof m!=="object"||!m.clips||typeof m.clips!=="object")return;
+      var clips={},n=0;
+      Object.keys(m.clips).forEach(function(k){var f=m.clips[k];if(typeof f==="string"&&/^[A-Za-z0-9_-]+\.(mp3|wav)$/.test(f)){clips[k]=f;n++;}});
+      if(!n)return;
+      pack.clips=clips;pack.credit=String(m.credit||"recorded voice").slice(0,80);pack.ok=true;
+      var c=$("packCredit");if(c){c.hidden=false;c.textContent="Recorded clips: "+pack.credit+". Generated speech. Follow the voice’s own terms of use.";}
+      loadVoices();
+    }).catch(function(){/* no audio pack: device voice only */});
+  }catch(e){}
 }
 
 /* ---------- RENDER ---------- */
@@ -610,6 +702,7 @@ function renderFoot(){
   "<li>Readings and meanings were checked in Japanese dictionaries and official or industry pages (Kotobank, Weblio, goo, FSA, MHLW, Mirasapo Plus, ITmedia, PayPal Japan, Square Japan). Where a source did not confirm something, the item carries the “Check with a native speaker” flag.</li>"+
   "<li>Phonetics claims come from university and language-institute material (TUFS Language Modules, a UNC Chapel Hill phonetics handout, Max Planck and PMC papers on mora timing, Tagalog phonology references).</li>"+
   "<li>Not confirmed: the ごエス reading, how firms use 返金請求 against チャージバック, how 不正 maps to ‘fraud’, whether 了解 is safe at your workplace, and every Tagalog-to-Japanese transfer claim marked as inference.</li></ul>"+
+  "<p id=\"packCredit\" hidden></p>"+
   "<p>The voice is a computer, so it can misread a word or flatten pitch. For pitch accent, compare with OJAD or the NHK accent dictionary and with real speakers. Audio was not heard during the build of this page, so test it on your own device.</p>";
 }
 
@@ -632,8 +725,17 @@ function bindControls(){
   $("spSlow").addEventListener("click",function(){setSpeed(true);});
   $("stopBtn").addEventListener("click",stopAudio);
   $("voiceSel").addEventListener("change",function(){
-    var v=jaVoices[parseInt($("voiceSel").value,10)];
-    if(v){voice=v;setStatus("Japanese voice: "+v.name+".",false);try{localStorage.setItem("jsl.voice",v.name);}catch(e){}}
+    var val=$("voiceSel").value;
+    stopAudio();
+    if(val==="pack"&&pack.ok){wanted="pack";usePack=true;}
+    else{
+      var v=jaVoices[parseInt(String(val).slice(1),10)];
+      if(!v)return;
+      voice=v;wanted=v.name;usePack=false;
+    }
+    document.body.classList.toggle("novoice",!voice&&!usePack);
+    reportStatus(voices.length);
+    try{localStorage.setItem("jsl.voice",wanted);}catch(e){}
   });
   $("tryBtn").addEventListener("click",tryPlay);
   $("tryJp").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();tryPlay();}});
@@ -791,6 +893,7 @@ load();
 bindTracker();
 renderTracker();
 loadVoices();
+loadPack();
 if(synth){
   try{synth.onvoiceschanged=function(){loadVoices();};}catch(e){}
   setTimeout(function(){voicesTried=1;loadVoices();},600);
